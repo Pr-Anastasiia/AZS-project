@@ -1,18 +1,22 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class NozzleTether : MonoBehaviour
 {
-    [Header("Налаштування обмеження дистанції (імітація шланга)")]
-    public Transform anchorPoint;      // Точка кріплення на колонці (NozzleHolderSocket)
-    public float maxDistance = 3.0f;   // Максимальна відстань у метрах
+    [Header("Налаштування шланга та автоповернення")]
+    public Transform anchorPoint;        // Точка кріплення на колонці (NozzleHolderSocket)
+    public float maxDistance = 3.0f;     // Максимальна довжина шланга (м)
+    public bool returnOnDrop = true;     // Повертати на колонку, якщо пістолет впустили
+    public float dropReturnDelay = 1.0f; // Затримка перед поверненням після падіння (сек)
 
     private Rigidbody rb;
-    private Behaviour grabInteractable;
+    private XRGrabInteractable grabInteractable;
+    private float droppedTimer = 0f;
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
-        grabInteractable = GetComponent("XRGrabInteractable") as Behaviour;
+        grabInteractable = GetComponent<XRGrabInteractable>();
     }
 
     void Update()
@@ -21,19 +25,40 @@ public class NozzleTether : MonoBehaviour
 
         float currentDistance = Vector3.Distance(transform.position, anchorPoint.position);
 
+        // 1. Обмеження довжини шланга
         if (currentDistance > maxDistance)
         {
-            ReturnToHolder();
+            ReturnToHolder("Досягнуто максимальної довжини шланга! Пістолет повернуто на колонку.");
+            return;
+        }
+
+        // 2. Автоповернення, якщо пістолет впустили (не в руці і не в сокеті)
+        if (returnOnDrop && grabInteractable != null && grabInteractable.enabled)
+        {
+            if (!grabInteractable.isSelected && currentDistance > 0.15f)
+            {
+                droppedTimer += Time.deltaTime;
+                if (droppedTimer >= dropReturnDelay)
+                {
+                    ReturnToHolder("Пістолет впущено — автоматично повернуто на колонку.");
+                }
+            }
+            else
+            {
+                droppedTimer = 0f;
+            }
         }
     }
 
-    public void ReturnToHolder()
+    public void ReturnToHolder(string logMessage = "Пістолет повернуто на колонку.")
     {
-        // Примусово відпускаємо пістолет із VR-руки, щоб уникнути конфлікту фізики
-        if (grabInteractable != null && grabInteractable.enabled)
+        droppedTimer = 0f;
+
+        // Якщо пістолет зараз у руці — примусово відпускаємо його
+        if (grabInteractable != null && grabInteractable.isSelected)
         {
             grabInteractable.enabled = false;
-            Invoke(nameof(ReEnableGrab), 0.25f);
+            Invoke(nameof(ReEnableGrab), 0.2f);
         }
 
         // Обнуляємо фізичну швидкість
@@ -47,11 +72,11 @@ public class NozzleTether : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
         }
 
-        // Повертаємо пістолет на кріплення колонки
+        // Повертаємо на тримач колонки
         transform.position = anchorPoint.position;
         transform.rotation = anchorPoint.rotation;
 
-        Debug.Log("Досягнуто максимальної довжини шланга! Пістолет повернуто на колонку.");
+        Debug.Log(logMessage);
     }
 
     private void ReEnableGrab()
