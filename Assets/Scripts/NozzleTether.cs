@@ -3,7 +3,6 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class NozzleTether : MonoBehaviour
 {
-    [Header("Налаштування шланга та автоповернення")]
     public Transform anchorPoint;        // Точка кріплення на колонці (NozzleHolderSocket)
     public float maxDistance = 3.0f;     // Максимальна довжина шланга (м)
     public bool returnOnDrop = true;     // Повертати на колонку, якщо пістолет впустили

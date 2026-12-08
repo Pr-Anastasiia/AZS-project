@@ -22,7 +22,7 @@ public class TabletMenuController : MonoBehaviour
 
     void Update()
     {
-        bool pressedKeyboard = Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame;
+        bool pressedKeyboard = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
         bool pressedController = toggleMenuAction.action != null && toggleMenuAction.action.WasPressedThisFrame();
 
         if (pressedKeyboard || pressedController)
